@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>PrépaCards PC — Atelier du Maneki</title>
+
+  <!-- PWA / iPhone & iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PrépaCards PC" />
+  <meta name="theme-color" content="#120f0e" />
+
+  <!-- Polices -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            inkbg: '#120f0e',
+            sheet: '#191413',
+            panel: '#231c1a',
+            line: '#3a2d29',
+            tomato: '#e34832',
+            tomatoHot: '#ff5a3c',
+            tomatoSoft: 'rgba(227, 72, 50, 0.18)',
+            cream: '#efe4cf',
+            creamSoft: 'rgba(239, 228, 207, 0.14)',
+            paper: '#f7f1e6',
+            leaf: '#6b9e56',
+            leafSoft: 'rgba(107, 158, 86, 0.2)',
+            amber: '#e89d3c',
+            amberSoft: 'rgba(232, 157, 60, 0.18)',
+            slateBlue: '#6b8ea3',
+            slateSoft: 'rgba(107, 142, 163, 0.18)',
+            muted: '#aba099',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js"></script>
+
+  <!-- PDF.js (local/CDN sans clé API) pour extraction texte PDF côté navigateur -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <!-- Tesseract.js (OCR image côté navigateur sans clé API) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+    body {
+      background-color: #120f0e;
+      background-image:
+        radial-gradient(circle at 12% 6%, rgba(227, 72, 50, 0.16), transparent 34%),
+        radial-gradient(circle at 88% 16%, rgba(107, 158, 86, 0.11), transparent 34%),
+        radial-gradient(#3a2d29 1px, transparent 1px);
+      background-size: auto, auto, 20px 20px;
+      color: #f7f1e6;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(86px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav { padding-bottom: var(--safe-bottom); }
+
+    .tomato-card {
+      background: linear-gradient(165deg, #241d1b 0%, #171312 100%);
+      border: 1.5px solid #3c2f2b;
+      box-shadow:
+        0 12px 26px -12px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(247, 241, 230, 0.08);
+    }
+    .tomato-pill {
+      background: linear-gradient(180deg, #ff5d41, #c93520);
+      color: #fff8f3;
+      box-shadow: 0 4px 14px rgba(227, 72, 50, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .cream-pill {
+      background: linear-gradient(180deg, #f5ecda, #d8cbb3);
+      color: #1a1514;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    .leaf-pill {
+      background: linear-gradient(180deg, #7fb367, #4e7d3c);
+      color: #f4faef;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+    .relief-btn {
+      background: linear-gradient(180deg, #2d2422, #1b1615);
+      border: 1px solid #453632;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .relief-btn:active { transform: translateY(1px); }
+
+    .flower-medallion {
+      clip-path: polygon(
+        50% 0%, 64% 12%, 82% 8%, 88% 26%, 100% 38%, 93% 55%,
+        100% 72%, 85% 84%, 82% 100%, 64% 92%, 50% 100%, 36% 92%,
+        18% 100%, 15% 84%, 0% 72%, 7% 55%, 0% 38%, 12% 26%, 18% 8%, 36% 12%
+      );
+    }
+
+    /* Effet halftone / grain tomate inspiré de la planche */
+    .tomato-halftone {
+      background-image: radial-gradient(rgba(255, 241, 230, 0.25) 1.2px, transparent 1.2px);
+      background-size: 6px 6px;
+    }
+
+    .perspective { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .katex { color: #fbf6ec; }
+
+
+    /* Édition atelier — encre, papier et gravure botanique */
+    :root {
+      --vermilion: #df4937;
+      --vermilion-deep: #a92f27;
+      --paper-edge: rgba(239, 228, 207, .18);
+    }
+    body { letter-spacing: .005em; }
+    header {
+      border-bottom-color: rgba(223, 73, 55, .42) !important;
+      box-shadow: 0 10px 35px rgba(0,0,0,.2);
+    }
+    header h1 { letter-spacing: -.035em; }
+    header .w-12.h-12 {
+      border-radius: 50% !important;
+      background: radial-gradient(circle at 35% 28%, #f16a50 0 12%, #d83f31 44%, #9f2d25 100%) !important;
+      border: 1px solid rgba(255,235,215,.48);
+      box-shadow: 0 5px 16px rgba(190,48,35,.28), inset 0 2px 4px rgba(255,255,255,.25);
+      position: relative;
+    }
+    header .w-12.h-12::after {
+      content: '✳'; position:absolute; top:-7px; color:#88a36a; font-size:17px;
+      text-shadow: 0 1px 2px #171312;
+    }
+    .tomato-card {
+      background: linear-gradient(145deg, rgba(42,31,28,.98), rgba(24,18,17,.98));
+      border: 1px solid rgba(218, 164, 133, .22);
+      border-top-color: rgba(242, 207, 176, .32);
+      border-radius: 22px !important;
+      box-shadow: 0 14px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,245,230,.055);
+      transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+    }
+    .tomato-card:hover { border-color: rgba(223,73,55,.42); }
+    .relief-btn {
+      background: linear-gradient(145deg,#302320,#201816);
+      border-color: rgba(239,208,183,.2);
+      border-radius: 13px;
+      transition: .18s ease;
+    }
+    .relief-btn:hover { border-color: rgba(223,73,55,.65); color:#fff1e6; transform:translateY(-1px); }
+    .tomato-pill {
+      background: linear-gradient(145deg,#f0644d,#c43b2c 68%,#9f3028);
+      box-shadow: 0 5px 14px rgba(190,48,35,.22), inset 0 1px 0 rgba(255,245,230,.25);
+    }
+    .leaf-pill { background: linear-gradient(145deg,#77945d,#4d7045); }
+    button, select, input, textarea { font-family: inherit; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #ee806a; outline-offset: 3px;
+    }
+    input, textarea, select {
+      border-color: rgba(239,228,207,.2) !important;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(223,73,55,.75) !important;
+      box-shadow: 0 0 0 3px rgba(223,73,55,.11);
+    }
+    .dnav-btn { white-space: nowrap; }
+    .dnav-btn.bg-tomato { box-shadow: 0 3px 10px rgba(223,73,55,.2); }
+    .bottom-nav {
+      background: rgba(22,17,16,.97) !important;
+      border-top-color: rgba(223,73,55,.35) !important;
+      box-shadow: 0 -8px 28px rgba(0,0,0,.22);
+    }
+    .nav-btn { min-height: 58px; transition: color .18s ease, background .18s ease; }
+    .nav-btn.text-tomatoHot { background: linear-gradient(0deg,rgba(223,73,55,.12),transparent); }
+    .nav-btn span:first-child { font-size: 17px; line-height: 1.15; }
+    #calendar-grid button { border-radius: 11px; }
+    #calendar-grid button:hover { border-color: rgba(223,73,55,.65); }
+    .flower-medallion { clip-path:none; border-radius:50%; border:1px solid rgba(255,231,211,.4); }
+    .flower-medallion svg { filter: drop-shadow(0 5px 3px rgba(0,0,0,.2)); }
+    #view-create textarea, #view-studio textarea { line-height:1.65; }
+    #view-review .perspective > .card-inner { border-radius:22px; }
+    @media (min-width:768px) {
+      .bottom-nav { display:none; }
+      body { padding-bottom: 32px; }
+    }
+    @media (max-width:767px) {
+      header .h-16 { height:54px; }
+      header .max-w-5xl { padding-bottom:12px; }
+      main { padding-top:18px !important; }
+      .tomato-card { border-radius:19px !important; }
+    }
+
+
+    /* Direction artistique : carnet éditorial chinois, sceaux vermillon et papier ancien */
+    :root { --vermilion:#b83a2e; --vermilion-deep:#79251f; --parchment:#e8d8b8; --ink:#2b211d; }
+    .tomato-card { background:linear-gradient(145deg,rgba(65,35,30,.98),rgba(35,23,21,.98)); border:1px solid rgba(204,166,119,.34); border-radius:8px !important; box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,235,202,.08); }
+    .tomato-card:hover { border-color:rgba(210,160,103,.62); }
+    .tomato-pill { background:linear-gradient(145deg,#c64a39,#8f2924); border:1px solid rgba(238,202,157,.42); border-radius:4px !important; box-shadow:0 4px 12px rgba(0,0,0,.25),inset 0 1px rgba(255,235,202,.25); }
+    .relief-btn { background:linear-gradient(145deg,#382522,#241917); border:1px solid rgba(204,166,119,.35); border-radius:5px !important; }
+    .cream-pill { background:linear-gradient(145deg,#ead8b6,#c9ad82); border-radius:4px !important; }
+    .leaf-pill { background:linear-gradient(145deg,#6e7650,#48553d); border-radius:4px !important; }
+    .lucky-medallion { background:radial-gradient(circle,#f0dfbd,#cbb18a); border:5px double #8e342b; box-shadow:0 5px 16px rgba(0,0,0,.28),inset 0 0 0 4px rgba(255,248,224,.45); }
+    header { background:rgba(39,22,21,.97) !important; }
+    header .w-12.h-12 { border-radius:5px !important; background:linear-gradient(145deg,#c54a38,#852720) !important; color:#f2dfbd; font-family:Georgia,serif; font-weight:900; }
+    header .w-12.h-12::after { content:'印'; color:#f1d8ae; top:-8px; right:-5px; font-size:12px; }
+    .katex { color:#f8edda; font-size:1.08em; }
+    .katex-display { max-width:100%; overflow-x:auto; overflow-y:hidden; padding:.45rem .15rem .65rem; margin:.6em 0 !important; }
+    .katex-display > .katex { white-space:normal; }
+    .katex .mord, .katex .mbin, .katex .mrel, .katex .mopen, .katex .mclose, .katex .mpunct { line-height:1.45; }
+    #new-preview { overflow-wrap:anywhere; }
+    #new-preview .katex { color:#f8edda; }
+    textarea { font-variant-ligatures:none; }
+    .nav-btn, .dnav-btn { letter-spacing:.02em; }
+    .nav-btn span:first-child { filter:sepia(.25); }
+    @media(max-width:767px) { .katex { font-size:1em; } .katex-display { text-align:left; } }
+
+
+    /* Mascotte porte-bonheur : peinture naïve, nuages et rouge laqué */
+    :root { --vermilion:#bd3529; --vermilion-deep:#7d211c; --parchment:#ead9b9; }
+    .mascot-logo { overflow:hidden; border-radius:50% !important; border:2px solid #d6b98b !important; background:#a92d23 !important; box-shadow:0 3px 14px rgba(0,0,0,.35); }
+    .mascot-logo img { width:100%; height:100%; object-fit:cover; object-position:50% 28%; display:block; }
+    .tomato-card { background:linear-gradient(145deg,rgba(74,38,32,.98),rgba(35,23,21,.98)); border-color:rgba(222,188,143,.32); }
+    .tomato-pill { background:linear-gradient(145deg,#c74635,#92271f); }
+    .review-choice { border:1px solid rgba(226,202,165,.28); background:rgba(39,27,24,.92); color:#eaddc4; border-radius:8px; padding:.65rem .35rem; font-size:.72rem; font-weight:800; transition:.16s ease; }
+    .review-choice[aria-pressed="true"] { background:#b83a2e; border-color:#e4b889; color:#fff8e9; box-shadow:0 0 0 2px rgba(221,177,119,.18), inset 0 1px rgba(255,255,255,.2); }
+    .schedule-select { width:100%; background:#1b1412; border:1px solid rgba(226,202,165,.3); border-radius:8px; padding:.7rem; color:#f5ead7; }
+    .math-preview { overflow-x:auto; max-width:100%; }
+    .katex-display { overflow-x:auto; overflow-y:hidden; padding:.55rem .2rem; }
+    .katex { font-size:1.12em; }
+    .katex-error { color:#ffb4a8 !important; white-space:normal; }
+    #card-front-content, #card-back-content, #preview-front, #preview-back { overflow-wrap:anywhere; }
+
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- Bannière éditoriale porte-bonheur chinois -->
+  <header class="relative border-b border-line bg-sheet/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="h-16 sm:h-20 w-full overflow-hidden relative">
+      <svg class="w-full h-full" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-label="Motifs décoratifs et sceaux chinois">
+        <defs>
+          <pattern id="brocade" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 3L39 21 21 39 3 21Z" fill="none" stroke="#d7b98b" stroke-width=".7" opacity=".18"/><circle cx="21" cy="21" r="3" fill="#d7b98b" opacity=".2"/></pattern>
+        </defs>
+        <rect width="1200" height="120" fill="#2a1716"/><rect width="1200" height="120" fill="url(#brocade)"/>
+        <path d="M0 10H1200M0 110H1200" stroke="#b78c62" stroke-width="1" opacity=".4"/>
+        <g fill="#d9c39d" opacity=".7" font-family="serif" font-size="20"><text x="270" y="46">福</text><text x="835" y="90">吉</text></g>
+        <g fill="#9f3028" stroke="#d9b98b" stroke-width="2"><rect x="390" y="28" width="42" height="58" rx="4"/><rect x="760" y="28" width="42" height="58" rx="4"/></g>
+        <g fill="#f0d7ae" font-family="serif" font-size="23" text-anchor="middle"><text x="411" y="66">福</text><text x="781" y="66">禄</text></g>
+      </svg>
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-sheet"></div>
+    </div>
+
+    <div class="max-w-5xl mx-auto px-4 -mt-9 pb-3 flex items-end justify-between gap-3 relative z-10">
+      <div class="flex items-end gap-3">
+        <div class="w-12 h-12 mascot-logo"><img src="data:image/webp;base64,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" alt="Chat porte-bonheur" /></div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-black text-paper leading-none">
+            life at prépa <span class="text-xs font-sans font-extrabold text-tomatoHot align-super">吉祥猫 · PC</span>
+          </h1>
+          <p class="text-[11px] text-muted font-semibold mt-1">Carnet de révision • Formules scientifiques • Calendrier SRS</p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-panel border border-line rounded-full p-1">
+        <button onclick="showView('dashboard')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="dashboard">Atelier</button>
+        <button onclick="showView('review')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="review">Réviser</button>
+        <button onclick="showView('create')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="create">Créer</button>
+        <button onclick="showView('studio')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="studio">PDF / Img / JSON</button>
+        <button onclick="showView('sync')" class="dnav-btn px-3 py-1 rounded-full text-xs font-bold transition" data-view="sync">Sync</button>
+      </nav>
+
+      <span id="due-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-tomatoSoft text-tomatoHot border border-tomato/40 shrink-0">
+        0 à revoir
+      </span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- VUE : ATELIER -->
+    <section id="view-dashboard" class="space-y-6">
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+        <!-- Calendrier visuel de suivi (+1j, +3j, +1sem, +2sem) -->
+        <div class="lg:col-span-5 tomato-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeCalMonth(-1)" class="relief-btn w-7 h-7 rounded-lg text-xs font-bold">‹</button>
+              <span id="cal-month-label" class="font-serif text-sm font-bold text-paper px-1"></span>
+              <button onclick="changeCalMonth(1)" class="relief-btn w-7 h-7 rounded-lg text-xs font-bold">›</button>
+            </div>
+            <button onclick="resetCalToday()" class="leaf-pill text-[10px] font-extrabold px-2.5 py-1 rounded-full">Aujourd'hui</button>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[10px] font-extrabold text-muted">
+            <div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+          <div id="cal-day-detail" class="bg-inkbg/75 border border-line rounded-2xl p-2.5 text-[11px] flex items-center justify-between gap-2">
+            <span id="cal-day-summary" class="text-muted font-semibold">Clique sur un jour pour voir l’historique.</span>
+            <button onclick="reviewSelectedCalDay()" class="tomato-pill px-2.5 py-1 rounded-lg text-[10px] font-extrabold shrink-0">Réviser</button>
+          </div>
+        </div>
+
+        <!-- Médaillon porte-bonheur illustré + compteurs SRS -->
+        <div class="lg:col-span-3 tomato-card rounded-3xl p-4 flex flex-col items-center justify-between text-center gap-2">
+          <span class="leaf-pill text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full">招福 · porte-bonheur</span>
+          <div class="w-28 h-28 flower-medallion lucky-medallion flex items-center justify-center relative">
+            <img class="w-24 h-24 rounded-full object-cover" src="data:image/webp;base64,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" alt="Chat porte-bonheur peint à la main" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 w-full text-[11px]">
+            <div class="bg-inkbg/75 border border-line rounded-xl p-2"><div class="text-muted text-[10px]">Vues aujourd'hui</div><div id="stat-reviewed-today" class="font-serif text-base font-bold text-leaf">0</div></div>
+            <div class="bg-inkbg/75 border border-line rounded-xl p-2"><div class="text-muted text-[10px]">À revoir</div><div id="stat-due" class="font-serif text-base font-bold text-tomatoHot">0</div></div>
+          </div>
+        </div>
+
+        <!-- Panneau latéral : Actions, Paliers SRS & Dossiers -->
+        <div class="lg:col-span-4 tomato-card rounded-3xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <span class="cream-pill inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full">sessions</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openSubjectReview('ALL', 'ALL')" class="tomato-pill py-2.5 px-3 rounded-2xl text-xs font-extrabold">Tout réviser</button>
+              <button onclick="openStickerReview()" class="relief-btn py-2.5 px-3 rounded-2xl text-xs font-bold text-cream">Épinglées</button>
+            </div>
+          </div>
+
+          <div class="bg-inkbg/70 border border-line rounded-2xl p-3 space-y-1.5 text-[11px]">
+            <div class="font-extrabold text-cream">Paliers de répétition</div>
+            <div class="flex justify-between text-muted"><span>+1j / +3j (court)</span><span id="srs-short" class="font-bold text-tomatoHot">0</span></div>
+            <div class="flex justify-between text-muted"><span>+7j / +14j (moyen)</span><span id="srs-mid" class="font-bold text-leaf">0</span></div>
+            <div class="flex justify-between text-muted"><span>+21j & plus (ancré)</span><span id="srs-long" class="font-bold text-slateBlue">0</span></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="openAddSubjectModal()" class="relief-btn flex-1 py-2 rounded-xl text-xs font-bold text-cream">+ Matière</button>
+            <button onclick="openAddFolderModal()" class="relief-btn flex-1 py-2 rounded-xl text-xs font-bold text-leaf">+ Dossier</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre large façon "the bank" version tomate -->
+      <div class="cream-pill rounded-2xl px-5 py-3 flex items-center justify-between gap-3">
+        <span class="font-serif text-base font-black tracking-tight">吉祥猫 · matières & dossiers</span>
+        <span class="text-xs font-extrabold opacity-85" id="stat-total-label">0 cartes au total</span>
+      </div>
+
+      <!-- Grille matières -->
+      <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Panneau dossiers -->
+      <div id="subject-folders-panel" class="hidden tomato-card rounded-3xl p-5 space-y-4 border-tomato/50">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-leaf">Sous-dossiers</p>
+            <h3 id="selected-subject-title" class="font-serif text-xl font-bold text-paper"></h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAddFolderModal(selectedSubject)" class="relief-btn px-3 py-1.5 rounded-xl text-xs font-bold text-cream">+ Dossier</button>
+            <button onclick="openSubjectReview(selectedSubject, 'ALL')" class="tomato-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Réviser toute la matière</button>
+            <button onclick="closeSubjectPanel()" class="text-muted hover:text-paper text-xs font-bold px-2">✕</button>
+          </div>
+        </div>
+        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Gestion des stickers -->
+      <div class="tomato-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="font-serif text-sm font-bold text-paper">Mes stickers d'épinglage</h3>
+          <button onclick="addCustomSticker()" class="leaf-pill px-3 py-1 rounded-full text-[11px] font-extrabold">+ Ajouter un sticker</button>
+        </div>
+        <div id="stickers-manager" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VUE : RÉVISION -->
+    <section id="view-review" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <select id="review-subject-filter" onchange="onReviewSubjectChange()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+        <select id="review-folder-filter" onchange="startReview()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+        <select id="review-sticker-filter" onchange="startReview()" class="bg-panel border border-line rounded-2xl px-3 py-2 text-xs font-bold text-paper"></select>
+      </div>
+
+      <div class="flex items-center justify-between text-xs font-bold text-muted">
+        <span id="review-counter">0 restante(s)</span>
+        <span>Espace : retourner • 1-4 : noter</span>
+      </div>
+
+      <div id="review-empty" class="hidden tomato-card rounded-3xl p-10 text-center space-y-2">
+        <div class="text-4xl">🐈</div>
+      <div id="review-session-summary" class="hidden"></div>
+        <p class="font-serif text-xl font-bold text-leaf">Tout est à jour dans ce paquet !</p>
+        <p class="text-xs text-muted">Change de dossier ou crée des cartes depuis PDF / Image / JSON.</p>
+      </div>
+
+      <div id="review-stage" class="space-y-4">
+        <div class="perspective cursor-pointer" onclick="flipCard()">
+          <div id="flashcard-inner" class="card-inner relative w-full min-h-[310px]">
+            <div class="card-face tomato-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-tomatoHot gap-2">
+                <span id="card-front-subject" class="truncate"></span>
+                <span id="card-front-sticker" class="text-base"></span>
+              </div>
+              <div id="card-front-content" class="text-center text-lg leading-relaxed my-4 overflow-x-auto text-paper font-medium"></div>
+              <div id="card-front-img-wrap" class="flex justify-center"></div>
+              <div class="text-[11px] text-center text-muted font-semibold">Espace pour retourner • 1–4 pour noter</div>
+            </div>
+            <div class="card-face card-back tomato-card absolute inset-0 rounded-3xl p-6 flex flex-col justify-between border-leaf/50">
+              <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-leaf gap-2">
+                <span id="card-back-subject" class="truncate"></span>
+                <button type="button" onclick="event.stopPropagation(); toggleExplanation()" class="px-2.5 py-1 rounded-full bg-creamSoft text-cream border border-cream/30 text-[10px] font-bold">Explication</button>
+              </div>
+              <div id="card-back-content" class="text-center text-lg leading-relaxed my-3 overflow-x-auto text-paper font-medium"></div>
+              <div id="card-interval-info" class="text-center text-[11px] text-muted font-semibold"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="review-explanation-box" class="hidden tomato-card rounded-2xl p-4 space-y-1 border-leaf/40">
+          <div class="text-[10px] font-extrabold uppercase tracking-wide text-leaf">Explication</div>
+          <p id="review-explanation-text" class="text-xs text-paper leading-relaxed"></p>
+        </div>
+
+        <div id="review-sticker-bar" class="flex items-center justify-center gap-1.5 flex-wrap"></div>
+
+        <div id="review-actions" class="tomato-card rounded-xl p-3 space-y-3">
+          <div>
+            <p class="text-[10px] uppercase tracking-[.16em] font-extrabold text-cream mb-2">1 · Mon niveau de maîtrise</p>
+            <div class="grid grid-cols-4 gap-2">
+              <button class="review-choice" data-confidence="1" aria-pressed="false" onclick="selectConfidence(1,this)">À revoir</button>
+              <button class="review-choice" data-confidence="2" aria-pressed="false" onclick="selectConfidence(2,this)">Moyen</button>
+              <button class="review-choice" data-confidence="3" aria-pressed="false" onclick="selectConfidence(3,this)">Bien</button>
+              <button class="review-choice" data-confidence="4" aria-pressed="false" onclick="selectConfidence(4,this)">Super</button>
+            </div>
+          </div>
+          <div>
+            <label for="next-review-delay" class="block text-[10px] uppercase tracking-[.16em] font-extrabold text-cream mb-2">2 · Prochaine révision (indépendante)</label>
+            <select id="next-review-delay" class="schedule-select">
+              <option value="1">Demain</option><option value="3">Dans 3 jours</option><option value="7">Dans 1 semaine</option><option value="14">Dans 2 semaines</option><option value="30">Dans 1 mois</option>
+            </select>
+          </div>
+          <button onclick="rateCard()" class="tomato-pill w-full py-3 rounded-lg text-sm font-extrabold">Enregistrer et passer à la suivante</button>
+          <p class="text-[10px] text-muted text-center">La maîtrise mémorisée et la date de révision sont deux réglages séparés.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE : CRÉER -->
+    <section id="view-create" class="hidden space-y-5 max-w-2xl mx-auto">
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <h2 class="font-serif text-lg font-bold text-paper">Nouvelle flashcard</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-muted">Matière</label>
+            <select id="new-subject" onchange="populateFolderSelect('new-subject', 'new-folder')" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-muted">Dossier</label>
+            <select id="new-folder" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="latex-dropdown" class="flex-1 bg-inkbg border border-line rounded-xl px-3 py-2 text-xs font-semibold text-paper">
+            <option value="">Bibliothèque de symboles & LaTeX…</option>
+            <optgroup label="Délimiteurs et structure">
+              <option value="$...$">Maths en ligne : $…$</option><option value="$$...$$">Équation centrée : $$…$$</option>
+              <option value="\left( \right)">Parenthèses extensibles</option><option value="\begin{cases} a & x&gt;0 \\ b & x\leq 0 \end{cases}">Fonction par morceaux</option>
+            </optgroup>
+            <optgroup label="Analyse & algèbre">
+              <option value="\frac{a}{b}">Fraction</option><option value="\sqrt{x}">Racine</option><option value="\int_{a}^{b} f(x)\,\mathrm{d}x">Intégrale définie</option>
+              <option value="\iint_{D} f(x,y)\,\mathrm{d}x\,\mathrm{d}y">Intégrale double</option><option value="\sum_{k=0}^{n} u_k">Somme</option><option value="\prod_{k=1}^{n} a_k">Produit</option>
+              <option value="\lim_{x\to 0} f(x)">Limite</option><option value="\frac{\partial f}{\partial t}">Dérivée partielle</option><option value="\nabla f">Gradient</option>
+              <option value="\Delta f">Laplacien</option><option value="\begin{pmatrix}a&b\\c&d\end{pmatrix}">Matrice 2×2</option><option value="\det(A)">Déterminant</option>
+              <option value="\begin{cases}f_1(x)&x&lt;0\\f_2(x)&x\geq 0\end{cases}">Fonction par morceaux</option>
+              <option value="\begin{aligned}a&=b+c\\&=d+e\end{aligned}">Système aligné</option>
+              <option value="\frac{\mathrm{d}^2 f}{\mathrm{d}x^2}">Dérivée seconde</option><option value="\oint_{\mathcal C} \vec F\cdot\mathrm d\vec\ell">Intégrale curviligne</option>
+              <option value="\mathop{\mathrm{argmin}}_{x\in E} f(x)">Minimum / argmin</option><option value="\Pr(X=k)=\binom nk p^k(1-p)^{n-k}">Loi binomiale</option>
+            </optgroup>
+            <optgroup label="Vecteurs & électromagnétisme">
+              <option value="\vec{E}">Vecteur E</option><option value="\overrightarrow{AB}">Vecteur AB</option><option value="\nabla \cdot \vec{E}">Divergence</option>
+              <option value="\nabla \times \vec{E}">Rotationnel</option><option value="\vec{F}=q(\vec{E}+\vec{v}\times\vec{B})">Force de Lorentz</option>
+              <option value="\oiint_{S} \vec{E}\cdot\mathrm{d}\vec{S}">Flux surfacique</option><option value="\varepsilon_0\mu_0\frac{\partial^2\vec{E}}{\partial t^2}">Constantes du vide</option>
+            </optgroup>
+            <optgroup label="Physique & thermodynamique">
+              <option value="\Delta_r H^\circ">Enthalpie standard</option><option value="\Delta_r G=\Delta_r H-T\Delta_r S">Énergie libre de Gibbs</option>
+              <option value="\mathrm{d}U=\delta Q+\delta W">Premier principe</option><option value="PV=nRT">Gaz parfait</option><option value="\vec{p}=m\vec{v}">Quantité de mouvement</option>
+              <option value="\omega=2\pi f">Pulsation</option><option value="\hbar\omega">Énergie d'un photon</option><option value="\rightleftharpoons">Équilibre chimique</option>
+              <option value="\vec{F}=m\vec{a}">Deuxième loi de Newton</option><option value="E_c=\frac12 mv^2">Énergie cinétique</option>
+              <option value="\vec{B}=\frac{\mu_0 I}{2\pi r}\vec{e}_\theta">Champ d'un fil rectiligne</option><option value="\Phi=\iint_S\vec B\cdot\mathrm d\vec S">Flux magnétique</option>
+              <option value="\eta=\frac{W_{\mathrm{utile}}}{Q_{\mathrm{reçue}}}">Rendement</option><option value="\mathrm dS=\frac{\delta Q_{\mathrm{rev}}}{T}">Entropie</option>
+            </optgroup>
+            <optgroup label="Chimie">
+              <option value="\ce{A + B -> C}">Équation chimique</option><option value="\ce{H3O+}">Ion oxonium</option><option value="\ce{HO-}">Ion hydroxyde</option>
+              <option value="K^\circ=\exp\left(-\frac{\Delta_r G^\circ}{RT}\right)">Constante d'équilibre</option><option value="pH=-\log_{10}([\ce{H3O+}])">Définition du pH</option>
+              <option value="\ce{a A + b B <=> c C + d D}">Équation chimique générale</option><option value="Q_r=\frac{[C]^c[D]^d}{[A]^a[B]^b}">Quotient réactionnel</option>
+              <option value="\ce{2 H2 + O2 -> 2 H2O}">Combustion / synthèse</option><option value="\ce{HA + H2O <=> A- + H3O+}">Couple acide-base</option>
+            </optgroup>
+            <optgroup label="Symboles grecs & logique">
+              <option value="\alpha,\beta,\gamma,\delta">Lettres grecques</option><option value="\lambda,\mu,\sigma,\omega">Lettres grecques 2</option>
+              <option value="\forall x\in\mathbb{R}">Pour tout réel</option><option value="\exists x">Il existe</option><option value="\approx,\neq,\leq,\geq">Comparaisons</option>
+              <option value="\infty">Infini</option><option value="\mathbb{R},\mathbb{C},\mathbb{N}">Ensembles</option>
+            </optgroup>
+          </select>
+          <button type="button" onclick="insertSelectedLatex()" class="relief-btn px-3.5 py-2 rounded-xl text-xs font-bold text-cream shrink-0">Insérer</button>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-muted">Recto</label>
+          <textarea id="new-front" onfocus="lastFocusField=this" rows="2" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></textarea>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-muted">Verso</label>
+          <textarea id="new-back" onfocus="lastFocusField=this" rows="2" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-sm text-paper"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <textarea id="new-explanation" rows="2" placeholder="Explication / astuce..." class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></textarea>
+          <select id="new-sticker" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+        </div>
+
+        <input id="new-image" type="file" accept="image/*" class="w-full text-xs text-muted file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-tomato file:text-paper file:font-extrabold" />
+
+        <div id="new-preview" class="p-3 bg-inkbg/85 border border-line rounded-2xl text-sm space-y-1.5">
+          <div id="preview-front" class="text-paper"></div>
+          <hr class="border-line" />
+          <div id="preview-back" class="text-paper"></div>
+        </div>
+
+        <button onclick="saveNewCard()" class="tomato-pill w-full py-3 rounded-2xl text-sm font-extrabold">Enregistrer la flashcard</button>
+      </div>
+
+      <div id="cards-list" class="space-y-2"></div>
+    </section>
+
+    <!-- VUE : STUDIO PDF / IMAGE (OCR) / JSON (100% SANS CLÉ API) -->
+    <section id="view-studio" class="hidden space-y-5 max-w-2xl mx-auto">
+
+      <!-- Documents et consignes IA réunis dans un seul espace -->
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="font-serif text-lg font-bold text-paper">Documents → Flashcards</h2>
+          <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">PDF · Images · JSON · IA</span>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">Ajoute un cours (PDF ou image) pour demander à l’IA de créer des flashcards, ou importe un JSON qui contient déjà des cartes pour les restituer directement dans PrépaCards.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="studio-subject" onchange="populateFolderSelect('studio-subject', 'studio-folder')" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+          <select id="studio-folder" class="bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="relief-btn rounded-2xl p-3 text-xs font-bold text-cream cursor-pointer text-center">📄 Ajouter un PDF<input type="file" accept="application/pdf" onchange="handlePDFUpload(event)" class="hidden"></label>
+          <label class="relief-btn rounded-2xl p-3 text-xs font-bold text-leaf cursor-pointer text-center">🖼️ Ajouter une image<input type="file" accept="image/*" onchange="handleImageOCRUpload(event)" class="hidden"></label>
+          <label class="tomato-pill rounded-2xl p-3 text-xs font-extrabold cursor-pointer text-center">📚 Importer un JSON de flashcards<input type="file" accept=".json,application/json" onchange="importData(event)" class="hidden"></label>
+        </div>
+        <div class="text-[10px] text-muted">Le JSON est lu comme une collection de flashcards structurées : chaque recto/verso devient une carte distincte, sans transformation du LaTeX.</div>
+        <label class="block text-[11px] font-bold text-paper" for="studio-extracted-text">Contenu extrait (modifiable avant génération)</label>
+        <textarea id="studio-extracted-text" rows="6" placeholder="Le texte du PDF ou de l’image apparaîtra ici. Tu peux aussi coller ton cours..." class="w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></textarea>
+        <div class="border-t border-line pt-4 space-y-3">
+          <h3 class="font-serif text-base font-bold text-paper">✦ Consignes de création pour l’IA</h3>
+          <p class="text-xs text-muted">Ajoute tes indications en même temps que tes documents : niveau, quantité, notions à privilégier, difficulté, style des questions, démonstrations à couvrir…</p>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-[11px] text-muted">Nombre de flashcards<input id="ai-card-count" type="number" min="1" max="100" value="32" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></label>
+            <label class="block text-[11px] text-muted">Niveau<select id="ai-level" class="mt-1 w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"><option>CPGE PC</option><option>CPGE PSI</option><option>Université</option><option>Lycée</option><option>Avancé</option></select></label>
+          </div>
+          <textarea id="ai-instructions" rows="4" placeholder="Ex. : couvre toutes les définitions, propriétés et démonstrations. Crée des questions précises et exigeantes, ajoute les pièges classiques, conserve toutes les formules et notations LaTeX..." class="w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs text-paper"></textarea>
+          <button onclick="generateWithAI()" class="tomato-pill w-full py-3 rounded-2xl text-xs font-extrabold">🤖 Analyser les documents et créer les flashcards</button>
+          <div id="ai-status" class="text-xs text-leaf" aria-live="polite"></div>
+        </div>
+        <div id="studio-status" class="text-xs font-bold text-leaf" aria-live="polite"></div>
+      </div>
+
+      <!-- JSON manuel et export -->
+      <div class="tomato-card rounded-3xl p-5 space-y-4">
+        <h3 class="font-serif text-base font-bold text-paper">Importer / Exporter des flashcards en JSON</h3>
+        <textarea id="json-input" rows="5" placeholder='[{"recto":"Question","verso":"Réponse"}]' class="w-full bg-inkbg border border-line rounded-xl px-3 py-2 text-xs font-mono text-paper"></textarea>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="createCardsFromJSON()" class="cream-pill py-2.5 rounded-2xl text-xs font-extrabold">Créer depuis le texte JSON</button>
+          <button onclick="exportCardsAsJSONTemplate()" class="relief-btn py-2.5 rounded-2xl text-xs font-bold text-cream">Exporter JSON modèle</button>
+        </div>
+        <div id="json-status" class="text-xs font-bold text-leaf"></div>
+      </div>
+    </section>
+
+    <!-- VUE : SYNC -->
+    <section id="view-sync" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div class="tomato-card rounded-3xl p-5 space-y-3">
+        <h2 class="font-serif text-lg font-bold text-paper">☁️ Synchronisation entre appareils</h2>
+        <p class="text-xs text-muted">Connecte ton compte pour retrouver tes flashcards, ton calendrier, tes révisions du jour, ton historique, tes statistiques, tes stickers et tes dossiers sur tous tes appareils.</p>
+        <div class="rounded-xl border border-line bg-inkbg/70 p-3 space-y-2">
+          <h3 class="text-xs font-extrabold text-paper">1 · Configuration Supabase (à faire une seule fois par appareil)</h3>
+          <label class="block text-[11px] text-muted">URL du projet</label>
+          <input id="supabase-url" type="url" autocomplete="url" placeholder="https://xxxx.supabase.co" class="w-full bg-panel border border-line rounded-xl px-3 py-2 text-xs text-paper">
+          <label class="block text-[11px] text-muted">Clé publique anon / publishable</label>
+          <input id="supabase-key" type="password" autocomplete="off" placeholder="Clé publique Supabase" class="w-full bg-panel border border-line rounded-xl px-3 py-2 text-xs text-paper">
+          <button onclick="configureCloud()" class="cream-pill px-4 py-2 rounded-xl text-xs font-extrabold">Enregistrer la configuration</button>
+          <p class="text-[10px] text-muted">Utilise uniquement la clé publique anon/publishable, jamais la clé service_role. La configuration est enregistrée localement sur cet appareil.</p>
+        </div>
+        <div class="rounded-xl border border-line bg-inkbg/70 p-3 space-y-2">
+          <h3 class="text-xs font-extrabold text-paper">2 · Ton compte</h3>
+          <input id="sync-email" type="email" autocomplete="email" placeholder="Adresse e-mail" class="w-full bg-panel border border-line rounded-xl px-3 py-2 text-xs text-paper">
+          <input id="sync-password" type="password" autocomplete="current-password" placeholder="Mot de passe" class="w-full bg-panel border border-line rounded-xl px-3 py-2 text-xs text-paper">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="cloudSignIn()" class="relief-btn py-2.5 rounded-xl text-xs font-bold text-paper">Se connecter</button>
+            <button onclick="cloudSignUp()" class="tomato-pill py-2.5 rounded-xl text-xs font-extrabold">Créer un compte</button>
+          </div>
+          <button onclick="cloudSignOut()" class="text-[11px] text-muted underline">Se déconnecter</button>
+        </div>
+        <div class="rounded-xl border border-line bg-inkbg/70 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-xs font-extrabold text-paper">État de synchronisation</h3><span id="sync-indicator" class="text-[10px] text-muted">Non configurée</span></div>
+          <p id="sync-status" aria-live="polite" class="text-xs text-muted">Configure Supabase, puis connecte-toi pour activer la synchronisation.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="syncNow()" class="cream-pill py-2.5 rounded-xl text-xs font-extrabold">Synchroniser maintenant</button>
+            <button onclick="exportData()" class="relief-btn py-2.5 rounded-xl text-xs font-bold text-paper">Exporter JSON</button>
+          </div>
+          <label class="tomato-pill block py-2.5 rounded-xl text-xs font-extrabold text-center cursor-pointer">Importer / fusionner un JSON<input type="file" accept="application/json" onchange="importData(event)" class="hidden"></label>
+        </div>
+      </div>
+      <div class="tomato-card rounded-3xl p-5 space-y-2">
+        <h3 class="font-serif text-sm font-bold text-paper">3 · Table à créer dans Supabase</h3>
+        <p class="text-[11px] text-muted">Dans Supabase → SQL Editor, exécute ce script une seule fois. La sécurité RLS limite chaque compte à ses propres données.</p>
+        <pre class="whitespace-pre-wrap break-words bg-inkbg border border-line rounded-xl p-3 text-[10px] text-paper">create table if not exists public.prepacards_states (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.prepacards_states enable row level security;
+create policy "read own state" on public.prepacards_states
+  for select to authenticated using (auth.uid() = user_id);
+create policy "insert own state" on public.prepacards_states
+  for insert to authenticated with check (auth.uid() = user_id);
+create policy "update own state" on public.prepacards_states
+  for update to authenticated using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);</pre>
+        <p class="text-[10px] text-muted">La synchronisation cloud ne peut démarrer qu'après avoir renseigné l'URL, la clé publique et créé cette table. Garde aussi un export JSON de secours.</p>
+      </div>
+    </section>
+
+    <div id="import-preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="import-preview-title">
+      <div class="max-w-3xl mx-auto my-6 tomato-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3"><div><h2 id="import-preview-title" class="font-serif text-xl font-bold text-paper">Aperçu de l'importation</h2><p id="import-preview-count" class="text-xs text-muted mt-1"></p></div><button onclick="cancelImportPreview()" class="relief-btn rounded-xl px-3 py-2 text-paper" aria-label="Fermer">✕</button></div>
+        <p id="import-preview-note" class="text-xs text-muted"></p>
+        <div id="import-preview-list" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
+        <div class="flex gap-2"><button onclick="confirmImportPreview()" class="tomato-pill flex-1 py-3 rounded-xl text-xs font-extrabold">Importer ces flashcards</button><button onclick="cancelImportPreview()" class="relief-btn px-4 py-3 rounded-xl text-xs font-bold text-paper">Annuler</button></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Navigation mobile -->
+  <nav class="bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#161110]/95 backdrop-blur-md border-t border-line grid grid-cols-5 text-[10px] font-bold">
+    <button onclick="showView('dashboard')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-tomatoHot" data-view="dashboard"><span>🐈</span><span>Atelier</span></button>
+    <button onclick="showView('review')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="review"><span>🌙</span><span>Réviser</span></button>
+    <button onclick="showView('create')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="create"><span>✏️</span><span>Créer</span></button>
+    <button onclick="showView('studio')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="studio"><span>📄</span><span>PDF/JSON</span></button>
+    <button onclick="showView('sync')" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-muted" data-view="sync"><span>☁️</span><span>Sync</span></button>
+  </nav>
+
+  <script>
+    const DATA_KEY = 'prepacards_pc_tomato_v5';
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+
+    function dayKey(ts = Date.now()) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    const defaultState = {
+      stickers: ['🐈', '🧧', '🏮', '🪷', '🪭', '⭐', '🧪', '📐', '⚗️', '📌'],
+      reviewHistory: {},
+      subjects: {
+        'Physique':       { icon: '⚡', folders: ['Électromagnétisme', 'Mécanique'] },
+        'Chimie':         { icon: '🧪', folders: ['Thermochimie', 'Organique'] },
+        'Maths':          { icon: '📐', folders: ['Analyse', 'Algèbre'] },
+        'Informatique':   { icon: '💻', folders: ['Python', 'SQL'] },
+        'Français-Philo': { icon: '📖', folders: ['Dissertations'] },
+        'Anglais':        { icon: '🌍', folders: ['Vocabulaire'] },
+        'TIPE':           { icon: '🧱', folders: ['Béton cellulaire'] },
+      },
+      cards: [
+        {
+          id: crypto.randomUUID(),
+          subject: 'Physique',
+          folder: 'Électromagnétisme',
+          front: 'Écrire l’équation de Maxwell-Faraday en notation locale.',
+          back: String.raw`$$\vec{\nabla} \times \vec{E} = -\frac{\partial \vec{B}}{\partial t}$$`,
+          explanation: 'Traduit l’induction électromagnétique : une variation temporelle de B crée un champ E non conservatif.',
+          sticker: '🧧',
+          image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(DATA_KEY) || 'null') || defaultState;
+    let pendingImport = null;
+    if (!Array.isArray(state.stickers)) state.stickers = [...defaultState.stickers];
+    if (!state.reviewHistory) state.reviewHistory = {};
+    if (!Array.isArray(state.deletedFolders)) state.deletedFolders = [];
+    state.cards = (state.cards || []).map(c => ({ ...c, front: repairLegacyLatex(c.front), back: repairLegacyLatex(c.back), explanation: repairLegacyLatex(c.explanation) }));
+
+    let selectedSubject = null;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedCalKey = dayKey();
+    let reviewQueue = [];
+    let reviewSession = null;
+    let currentCard = null;
+    let isFlipped = false;
+    let lastFocusField = null;
+    let pastedImageData = null;
+    let selectedConfidence = null;
+
+    let cloudClient = null;
+    let cloudUser = null;
+    let cloudSyncTimer = null;
+    let cloudChannel = null;
+    let cloudBusy = false;
+    let cloudLastLocalWrite = 0;
+
+    function saveState() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      cloudLastLocalWrite = Date.now();
+      renderDashboard();
+      if (cloudUser && cloudClient) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => syncNow({ silent: true }), 1400);
+      }
+    }
+
+    function setSyncStatus(message, kind = 'muted') {
+      const el = document.getElementById('sync-status');
+      const badge = document.getElementById('sync-indicator');
+      if (el) el.textContent = message;
+      if (badge) {
+        badge.textContent = kind === 'ok' ? 'Connectée' : kind === 'busy' ? 'Synchronisation…' : kind === 'error' ? 'À vérifier' : 'Déconnectée';
+        badge.style.color = kind === 'ok' ? '#9fc68a' : kind === 'error' ? '#e99a83' : '#cbb99f';
+      }
+    }
+
+    function configureCloud() {
+      const url = document.getElementById('supabase-url').value.trim().replace(/\/$/, '');
+      const key = document.getElementById('supabase-key').value.trim();
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) || !key) {
+        setSyncStatus('Vérifie l’URL Supabase et la clé publique.', 'error'); return;
+      }
+      localStorage.setItem('prepacards_supabase_url', url);
+      localStorage.setItem('prepacards_supabase_key', key);
+      initCloudClient();
+      setSyncStatus('Configuration enregistrée. Connecte-toi ou crée ton compte.', 'ok');
+    }
+
+    function initCloudClient() {
+      const url = localStorage.getItem('prepacards_supabase_url');
+      const key = localStorage.getItem('prepacards_supabase_key');
+      if (!url || !key || !window.supabase?.createClient) return false;
+      if (!cloudClient) cloudClient = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      return true;
+    }
+
+    async function cloudSignUp() {
+      if (!initCloudClient()) return setSyncStatus('Enregistre d’abord la configuration Supabase.', 'error');
+      const email = document.getElementById('sync-email').value.trim();
+      const password = document.getElementById('sync-password').value;
+      if (!email || password.length < 8) return setSyncStatus('Entre un e-mail et un mot de passe de 8 caractères minimum.', 'error');
+      setSyncStatus('Création du compte…', 'busy');
+      const { data, error } = await cloudClient.auth.signUp({ email, password });
+      if (error) return setSyncStatus(error.message, 'error');
+      if (data.session) await onCloudSession(data.session);
+      else setSyncStatus('Compte créé. Vérifie ta boîte mail si la confirmation par e-mail est activée dans Supabase.', 'ok');
+    }
+
+    async function cloudSignIn() {
+      if (!initCloudClient()) return setSyncStatus('Enregistre d’abord la configuration Supabase.', 'error');
+      const email = document.getElementById('sync-email').value.trim();
+      const password = document.getElementById('sync-password').value;
+      if (!email || !password) return setSyncStatus('Entre ton e-mail et ton mot de passe.', 'error');
+      setSyncStatus('Connexion…', 'busy');
+      const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+      if (error) return setSyncStatus(error.message, 'error');
+      await onCloudSession(data.session);
+    }
+
+    async function onCloudSession(session) {
+      cloudUser = session?.user || null;
+      if (!cloudUser) return;
+      setSyncStatus('Compte connecté. Récupération des données…', 'busy');
+      await syncNow({ initial: true });
+      if (cloudChannel) await cloudClient.removeChannel(cloudChannel);
+      cloudChannel = cloudClient.channel('prepacards-user-' + cloudUser.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'prepacards_states', filter: 'user_id=eq.' + cloudUser.id }, () => syncNow({ silent: true, remoteEvent: true }))
+        .subscribe();
+      setSyncStatus('Connectée · synchronisation automatique active.', 'ok');
+    }
+
+    async function cloudSignOut() {
+      if (cloudClient) await cloudClient.auth.signOut();
+      if (cloudChannel) { await cloudClient.removeChannel(cloudChannel); cloudChannel = null; }
+      cloudUser = null;
+      setSyncStatus('Déconnectée. Les données locales restent sur cet appareil.', 'muted');
+    }
+
+    function folderKey(subject, folder) { return JSON.stringify([subject || '', folder || 'Général']); }
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function cardFingerprint(c) {
+      return [c.subject || '', c.folder || '', c.front || '', c.back || ''].join('\u241f').trim().toLowerCase();
+    }
+
+    function mergeAppStates(local, remote) {
+      const a = local || {}, b = remote || {};
+      const merged = { ...defaultState, ...b, ...a };
+      merged.subjects = { ...(b.subjects || {}), ...(a.subjects || {}) };
+      for (const [name, subject] of Object.entries(b.subjects || {})) {
+        const localSubject = (a.subjects || {})[name];
+        if (localSubject) merged.subjects[name] = { ...subject, ...localSubject, folders: [...new Set([...(subject.folders || []), ...(localSubject.folders || [])])] };
+      }
+      for (const [name, subject] of Object.entries(a.subjects || {})) {
+        if (!merged.subjects[name]) merged.subjects[name] = subject;
+        else merged.subjects[name].folders = [...new Set([...(merged.subjects[name].folders || []), ...(subject.folders || [])])];
+      }
+      merged.deletedFolders = [...new Set([...(b.deletedFolders || []), ...(a.deletedFolders || [])])];
+      for (const [subjectName, subjectMeta] of Object.entries(merged.subjects)) {
+        subjectMeta.folders = (subjectMeta.folders || []).filter(folder => !merged.deletedFolders.includes(folderKey(subjectName, folder)));
+      }
+      merged.deletedCardIds = [...new Set([...(b.deletedCardIds || []), ...(a.deletedCardIds || [])])];
+      merged.deletedStickers = [...new Set([...(b.deletedStickers || []), ...(a.deletedStickers || [])])];
+      merged.stickers = [...new Set([...(b.stickers || []), ...(a.stickers || []), ...defaultState.stickers])].filter(sticker => !merged.deletedStickers.includes(sticker));
+      const cards = new Map();
+      for (const c of [...(b.cards || []), ...(a.cards || [])]) {
+        const key = c.id || cardFingerprint(c);
+        const old = cards.get(key);
+        const oldTime = Math.max(old?.updatedAt || 0, old?.lastReviewedAt || 0);
+        const newTime = Math.max(c.updatedAt || 0, c.lastReviewedAt || 0);
+        if (!old || newTime >= oldTime) cards.set(key, { ...old, ...c });
+      }
+      // Déduplique aussi les cartes importées dont les identifiants diffèrent mais dont le contenu est identique.
+      const fingerprints = new Map();
+      for (const c of cards.values()) {
+        const fp = cardFingerprint(c);
+        const old = fingerprints.get(fp);
+        if (!old || Math.max(c.updatedAt || 0, c.lastReviewedAt || 0) >= Math.max(old.updatedAt || 0, old.lastReviewedAt || 0)) fingerprints.set(fp, c);
+      }
+      merged.cards = [...fingerprints.values()].filter(card =>
+        !merged.deletedCardIds.includes(card.id) &&
+        !merged.deletedFolders.includes(folderKey(card.subject, card.folder || card.chapter || 'Général'))
+      );
+      merged.reviewEvents = [...new Map([...(b.reviewEvents || []), ...(a.reviewEvents || [])].map(e => [e.id || `${e.cardId}-${e.at}`, e])).values()];
+      merged.reviewHistory = { ...(b.reviewHistory || {}) };
+      for (const [day, count] of Object.entries(a.reviewHistory || {})) merged.reviewHistory[day] = Math.max(Number(merged.reviewHistory[day] || 0), Number(count || 0));
+      const eventCounts = {};
+      for (const event of merged.reviewEvents) if (event.day) eventCounts[event.day] = (eventCounts[event.day] || 0) + 1;
+      for (const [day, count] of Object.entries(eventCounts)) merged.reviewHistory[day] = count;
+      merged.syncMeta = { ...(b.syncMeta || {}), ...(a.syncMeta || {}) };
+      return merged;
+    }
+
+    async function syncNow(options = {}) {
+      if (!initCloudClient()) { if (!options.silent) setSyncStatus('Configure Supabase avant de synchroniser.', 'error'); return; }
+      if (!cloudUser) {
+        const { data } = await cloudClient.auth.getSession();
+        if (data.session?.user) cloudUser = data.session.user;
+        else { if (!options.silent) setSyncStatus('Connecte-toi pour synchroniser tes appareils.', 'error'); return; }
+      }
+      if (cloudBusy) {
+        if (cloudUser) { clearTimeout(cloudSyncTimer); cloudSyncTimer = setTimeout(() => syncNow({ silent: true }), 1800); }
+        return;
+      }
+      cloudBusy = true;
+      setSyncStatus('Synchronisation en cours…', 'busy');
+      try {
+        const { data: row, error: readError } = await cloudClient.from('prepacards_states').select('payload,updated_at').eq('user_id', cloudUser.id).maybeSingle();
+        if (readError) throw readError;
+        if (row?.payload) state = mergeAppStates(state, row.payload);
+        const payload = JSON.parse(JSON.stringify(state));
+        // N'écrit dans le cloud que si la fusion a réellement changé les données : évite une boucle Realtime.
+        const changed = !row?.payload || JSON.stringify(payload) !== JSON.stringify(row.payload);
+        if (changed) {
+          const { error: writeError } = await cloudClient.from('prepacards_states').upsert({ user_id: cloudUser.id, payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+          if (writeError) throw writeError;
+        }
+        state = payload;
+        localStorage.setItem(DATA_KEY, JSON.stringify(state));
+        refreshAllSelects(); renderDashboard();
+        if (!options.silent) setSyncStatus('Synchronisation terminée. Tes données sont à jour sur cet appareil.', 'ok');
+        else setSyncStatus('Connectée · données synchronisées.', 'ok');
+      } catch (err) {
+        setSyncStatus('Synchronisation impossible : ' + (err.message || 'vérifie la table et les règles RLS Supabase.'), 'error');
+      } finally { cloudBusy = false; }
+    }
+
+    async function restoreCloudSession() {
+      const urlInput = document.getElementById('supabase-url');
+      const keyInput = document.getElementById('supabase-key');
+      if (urlInput) urlInput.value = localStorage.getItem('prepacards_supabase_url') || '';
+      if (keyInput) keyInput.value = localStorage.getItem('prepacards_supabase_key') || '';
+      if (!initCloudClient()) return;
+      const { data } = await cloudClient.auth.getSession();
+      if (data.session) await onCloudSession(data.session);
+      else setSyncStatus('Configuration prête. Connecte-toi pour activer la synchronisation.', 'muted');
+    }
+    function getSubjects() { return Object.keys(state.subjects); }
+
+    function repairLegacyLatex(value) {
+      // Anciennes cartes : les séquences \v, \f et \n ont parfois été interprétées comme contrôles JS.
+      return String(value ?? '')
+        .replace(/\u000b(?=ec\s*\{)/g, '\\v')
+        .replace(/\u000c(?=rac\s*\{)/g, '\\f')
+        .replace(/\u0008(?=egin\s*\{)/g, '\\b')
+        .replace(/\r(?=ight\b)/g, '\\r')
+        .replace(/\t(?=imes\b)/g, '\\t')
+        .replace(/\n(?=abla\b)/g, '\\n');
+    }
+
+    function renderMath(el) {
+      if (!el) return;
+      const source = repairLegacyLatex(el.textContent || '');
+      el.textContent = source;
+      if (!window.renderMathInElement) {
+        el.classList.add('math-pending');
+        return;
+      }
+      try {
+        // Tolère aussi une formule LaTeX collée sans délimiteurs.
+        const hasDelimiter = /\$\$|\$|\\\[|\\\(|\\begin\s*\{/.test(source);
+        const looksLikeLatex = /\\(?:frac|sqrt|vec|nabla|partial|sum|int|prod|begin|mathrm|mathbb|ce|Delta|alpha|beta|gamma|left|right)\b/.test(source);
+        if (!hasDelimiter && looksLikeLatex) {
+          el.textContent = source.includes('\n') ? `\\[${source}\\]` : `$${source}$`;
+        }
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$', right: '$', display: false }
+          ],
+          macros: { '\\RR': '\\mathbb{R}', '\\CC': '\\mathbb{C}', '\\dd': '\\,\\mathrm{d}' },
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+          throwOnError: false,
+          strict: 'ignore',
+          trust: false
+        });
+      } catch (err) {
+        console.warn('Rendu LaTeX impossible :', err);
+      }
+    }
+
+    function populateSubjectSelect(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const cur = el.value;
+      const extra = id === 'review-subject-filter' ? '<option value="ALL">Toutes les matières</option>' : '';
+      el.innerHTML = extra + getSubjects().map(s => `<option value="${s}">${state.subjects[s].icon} ${s}</option>`).join('');
+      if (cur && (cur === 'ALL' || state.subjects[cur])) el.value = cur;
+    }
+
+    function populateFolderSelect(subId, folderId, includeAll = false) {
+      const sub = document.getElementById(subId).value;
+      const el = document.getElementById(folderId);
+      if (!el) return;
+      const folders = (sub && sub !== 'ALL' && state.subjects[sub]) ? state.subjects[sub].folders : [];
+      const prefix = includeAll ? '<option value="ALL">Tous les dossiers</option>' : '';
+      el.innerHTML = prefix + folders.map(f => `<option value="${f}">📁 ${f}</option>`).join('') +
+        (folders.length === 0 && !includeAll ? '<option value="Général">📁 Général</option>' : '');
+    }
+
+    function populateStickerSelects() {
+      const newSel = document.getElementById('new-sticker');
+      if (newSel) {
+        newSel.innerHTML = '<option value="">Sticker (aucun)</option>' +
+          state.stickers.map(s => `<option value="${s}">${s}</option>`).join('');
+      }
+      const revSel = document.getElementById('review-sticker-filter');
+      if (revSel) {
+        const cur = revSel.value || 'ALL';
+        revSel.innerHTML =
+          '<option value="ALL">Tous les stickers</option>' +
+          '<option value="PINNED">Épinglées (toutes)</option>' +
+          state.stickers.map(s => `<option value="${s}">${s}</option>`).join('');
+        revSel.value = cur;
+      }
+      const bar = document.getElementById('review-sticker-bar');
+      if (bar) {
+        bar.innerHTML = '<span class="text-[11px] font-bold text-muted">Épingler :</span>' +
+          state.stickers.map(s => `<button onclick="setCardSticker('${s}')" class="relief-btn px-2.5 py-1 rounded-full text-sm">${s}</button>`).join('') +
+          '<button onclick="setCardSticker(null)" class="relief-btn px-2.5 py-1 rounded-full text-[11px] font-bold text-muted">Retirer</button>';
+      }
+      const mgr = document.getElementById('stickers-manager');
+      if (mgr) {
+        mgr.innerHTML = state.stickers.map((s, idx) => `
+          <span class="relief-btn px-3 py-1 rounded-full text-sm flex items-center gap-1.5">
+            <span>${s}</span>
+            <button onclick="removeSticker(${idx})" class="text-[10px] text-muted hover:text-tomatoHot">✕</button>
+          </span>`).join('');
+      }
+    }
+
+    function addCustomSticker() {
+      const emoji = prompt('Nouveau sticker (emoji ou texte court, ex: 🐈, ★, Ω) :');
+      if (!emoji || !emoji.trim()) return;
+      const clean = emoji.trim().slice(0, 6);
+      if (!state.stickers.includes(clean)) {
+        state.deletedStickers = (state.deletedStickers || []).filter(item => item !== clean);
+        state.stickers.push(clean);
+        saveState();
+        populateStickerSelects();
+      }
+    }
+    function removeSticker(idx) {
+      if (state.stickers.length <= 1) return;
+      const removed = state.stickers[idx];
+      state.deletedStickers = [...new Set([...(state.deletedStickers || []), removed])];
+      state.stickers.splice(idx, 1);
+      saveState();
+      populateStickerSelects();
+    }
+
+    function refreshAllSelects() {
+      ['new-subject', 'studio-subject', 'review-subject-filter'].forEach(populateSubjectSelect);
+      populateFolderSelect('new-subject', 'new-folder');
+      populateFolderSelect('studio-subject', 'studio-folder');
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      populateStickerSelects();
+    }
+
+    function showView(name) {
+      const validViews = ['dashboard', 'review', 'create', 'studio', 'sync'];
+      if (!validViews.includes(name)) return;
+      validViews.forEach(v => {
+        const panel = document.getElementById(`view-${v}`);
+        if (panel) panel.classList.toggle('hidden', v !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.view === name;
+        b.classList.toggle('text-tomatoHot', active);
+        b.classList.toggle('text-muted', !active);
+      });
+      document.querySelectorAll('.dnav-btn').forEach(b => {
+        const active = b.dataset.view === name;
+        b.classList.toggle('bg-tomato', active);
+        b.classList.toggle('text-paper', active);
+        b.classList.toggle('text-muted', !active);
+      });
+      refreshAllSelects();
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'review') startReview();
+      if (name === 'create') renderCardsList();
+    }
+
+    function renderCalendar() {
+      const label = new Date(calYear, calMonth, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      document.getElementById('cal-month-label').textContent = label;
+      const firstDay = new Date(calYear, calMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayKey = dayKey();
+
+      const grid = document.getElementById('calendar-grid');
+      let html = '';
+      for (let i = 0; i < startOffset; i++) html += '<div></div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const k = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const reviewedCount = state.reviewHistory[k] || 0;
+        const dueOnDay = state.cards.filter(c => dayKey(c.dueAt) === k).length;
+        const isSelected = k === selectedCalKey;
+        const isToday = k === todayKey;
+
+        let cls = 'bg-inkbg/60 border border-line/60 text-muted';
+        if (reviewedCount > 0) cls = 'bg-leafSoft border border-leaf/60 text-paper font-extrabold';
+        if (isToday) cls += ' ring-1 ring-tomatoHot';
+        if (isSelected) cls = 'tomato-pill font-extrabold';
+
+        html += `
+          <button onclick="selectCalDay('${k}', ${reviewedCount}, ${dueOnDay})" class="h-9 rounded-xl flex flex-col items-center justify-center leading-none ${cls}">
+            <span>${d}</span>
+            ${reviewedCount > 0 ? `<span class="text-[8px] opacity-90">${reviewedCount}✓</span>` : (dueOnDay > 0 ? `<span class="text-[8px] text-amber">${dueOnDay}•</span>` : '')}
+          </button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function changeCalMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+    function resetCalToday() {
+      const now = new Date();
+      calYear = now.getFullYear(); calMonth = now.getMonth();
+      selectedCalKey = dayKey();
+      renderCalendar();
+    }
+    function selectCalDay(k, reviewedCount, dueOnDay) {
+      selectedCalKey = k;
+      renderCalendar();
+      document.getElementById('cal-day-summary').textContent =
+        `${k} : ${reviewedCount} carte(s) révisée(s) • ${dueOnDay} prévue(s)`;
+    }
+    function reviewSelectedCalDay() { openSubjectReview('ALL', 'ALL'); }
+
+    function renderDashboard() {
+      const now = Date.now();
+      const tKey = dayKey(now);
+      const dueCount = state.cards.filter(c => c.dueAt <= now).length;
+      const reviewedToday = state.reviewHistory[tKey] || 0;
+
+      document.getElementById('stat-total-label').textContent = `${state.cards.length} cartes au total`;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-reviewed-today').textContent = reviewedToday;
+      document.getElementById('due-badge').textContent = `${dueCount} à revoir`;
+
+      document.getElementById('srs-short').textContent = state.cards.filter(c => (c.interval || 1) <= 3).length;
+      document.getElementById('srs-mid').textContent = state.cards.filter(c => (c.interval || 1) > 3 && (c.interval || 1) <= 14).length;
+      document.getElementById('srs-long').textContent = state.cards.filter(c => (c.interval || 1) > 14).length;
+
+      renderCalendar();
+      populateStickerSelects();
+
+      const grid = document.getElementById('subjects-grid');
+      grid.innerHTML = getSubjects().map(sub => {
+        const meta = state.subjects[sub];
+        const subCards = state.cards.filter(c => c.subject === sub);
+        const subDue = subCards.filter(c => c.dueAt <= now).length;
+        return `
+          <div class="tomato-card rounded-3xl p-4 flex flex-col justify-between gap-3 cursor-pointer hover:border-tomato/60 transition" onclick="openSubjectPanel('${sub.replace(/'/g, "\'")}')">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-2xl bg-inkbg border border-line flex items-center justify-center text-lg">${meta.icon}</div>
+              <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${subDue > 0 ? 'bg-tomatoSoft text-tomatoHot' : 'bg-leafSoft text-leaf'}">
+                ${subDue > 0 ? subDue + ' dues' : 'À jour'}
+              </span>
+            </div>
+            <div>
+              <div class="font-serif font-bold text-base text-paper">${sub}</div>
+              <div class="text-[11px] text-muted font-semibold">${subCards.length} carte(s) • ${meta.folders.length} dossier(s)</div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${meta.folders.slice(0, 3).map(f => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-inkbg border border-line text-muted">📁 ${f}</span>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (selectedSubject && state.subjects[selectedSubject]) renderFoldersPanel();
+    }
+
+    function openSubjectPanel(sub) {
+      selectedSubject = sub;
+      renderFoldersPanel();
+      const panel = document.getElementById('subject-folders-panel');
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function closeSubjectPanel() {
+      selectedSubject = null;
+      document.getElementById('subject-folders-panel').classList.add('hidden');
+    }
+
+    function renderFoldersPanel() {
+      const meta = state.subjects[selectedSubject];
+      if (!meta) return;
+      const now = Date.now();
+      document.getElementById('selected-subject-title').textContent = `${meta.icon} ${selectedSubject}`;
+      document.getElementById('folders-grid').innerHTML = (meta.folders || []).map((folder, idx) => {
+        const fCards = state.cards.filter(c => c.subject === selectedSubject && (c.folder || c.chapter || 'Général') === folder);
+        const fDue = fCards.filter(c => (c.dueAt || 0) <= now).length;
+        const cardsHTML = fCards.length ? fCards.map(c => `
+          <div class="rounded-xl border border-line bg-panel/70 p-2.5 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold text-paper break-words">${escapeHTML(c.front || 'Question sans titre')}</p>
+              <p class="mt-1 text-[10px] text-muted break-words">${escapeHTML(c.back || '')}</p>
+              <p class="mt-1 text-[9px] text-muted">${c.lastReviewedAt ? 'Dernière révision : ' + new Date(c.lastReviewedAt).toLocaleDateString('fr-FR') : 'Pas encore révisée'}</p>
+            </div>
+            <button onclick="deleteCard('${escapeHTML(c.id)}')" title="Supprimer cette flashcard" class="shrink-0 text-tomatoHot font-bold px-2 py-1 rounded-lg border border-line">✕</button>
+          </div>`).join('') : '<p class="text-[11px] text-muted">Aucune flashcard dans ce dossier pour le moment.</p>';
+        return `
+          <div class="bg-inkbg border border-line rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-paper truncate">📁 ${escapeHTML(folder)}</span>
+              <span class="text-[10px] font-bold text-tomatoHot">${fDue} à revoir</span>
+            </div>
+            <p class="text-[10px] text-muted">${fCards.length} flashcard(s)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleFolderCards(${idx})" class="relief-btn py-1.5 rounded-xl text-[10px] font-bold text-cream">Voir les cartes</button>
+              <button onclick="deleteFolder(${idx})" class="border border-tomato/50 text-tomatoHot py-1.5 rounded-xl text-[10px] font-bold">Supprimer</button>
+            </div>
+            <button onclick="openSubjectReview('${escapeHTML(selectedSubject)}', '${escapeHTML(folder)}')" class="tomato-pill w-full py-1.5 rounded-xl text-[11px] font-extrabold">Réviser ce dossier</button>
+            <div id="folder-cards-${idx}" class="hidden space-y-2 pt-2 border-t border-line">${cardsHTML}</div>
+          </div>`;
+      }).join('') || '<p class="text-xs text-muted">Aucun dossier. Utilise « + Dossier » pour en créer un.</p>';
+    }
+
+    function toggleFolderCards(index) {
+      const panel = document.getElementById(`folder-cards-${index}`);
+      if (panel) panel.classList.toggle('hidden');
+    }
+
+    function deleteFolder(index) {
+      const meta = state.subjects[selectedSubject];
+      const folder = meta?.folders?.[index];
+      if (!folder) return;
+      const cards = state.cards.filter(c => c.subject === selectedSubject && (c.folder || c.chapter || 'Général') === folder);
+      const message = cards.length
+        ? `Supprimer le dossier « ${folder} » et ses ${cards.length} flashcard(s) ? Cette action sera synchronisée sur tes appareils.`
+        : `Supprimer le dossier « ${folder} » ?`;
+      if (!confirm(message)) return;
+      state.deletedFolders = [...new Set([...(state.deletedFolders || []), folderKey(selectedSubject, folder)])];
+      state.deletedCardIds = [...new Set([...(state.deletedCardIds || []), ...cards.map(c => c.id)])];
+      state.cards = state.cards.filter(c => !(c.subject === selectedSubject && (c.folder || c.chapter || 'Général') === folder));
+      meta.folders.splice(index, 1);
+      saveState();
+      refreshAllSelects();
+      renderCardsList();
+      renderFoldersPanel();
+    }
+
+    function openAddSubjectModal() {
+      const name = prompt('Nom de la nouvelle matière :');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (state.subjects[clean]) return alert('Déjà existante.');
+      const icon = prompt('Emoji :', '🐈') || '🐈';
+      state.subjects[clean] = { icon, folders: ['Général'] };
+      saveState(); refreshAllSelects();
+    }
+
+    function openAddFolderModal(preSub) {
+      const sub = preSub || prompt(`Matière (${getSubjects().join(', ')}) :`, getSubjects()[0]);
+      if (!sub || !state.subjects[sub]) return;
+      const folder = prompt(`Nom du dossier dans ${sub} :`);
+      if (!folder || !folder.trim()) return;
+      const clean = folder.trim();
+      if (!state.subjects[sub].folders.includes(clean)) {
+        state.subjects[sub].folders.push(clean);
+        state.deletedFolders = (state.deletedFolders || []).filter(key => key !== folderKey(sub, clean));
+        saveState(); refreshAllSelects(); openSubjectPanel(sub);
+      }
+    }
+
+    function openStickerReview() {
+      showView('review');
+      document.getElementById('review-subject-filter').value = 'ALL';
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      document.getElementById('review-sticker-filter').value = 'PINNED';
+      startReview();
+    }
+
+    function openSubjectReview(sub, folder) {
+      populateSubjectSelect('review-subject-filter');
+      document.getElementById('review-subject-filter').value = sub;
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      document.getElementById('review-folder-filter').value = folder || 'ALL';
+      showView('review');
+    }
+
+    function onReviewSubjectChange() {
+      populateFolderSelect('review-subject-filter', 'review-folder-filter', true);
+      startReview();
+    }
+
+    function startReview() {
+      const sub = document.getElementById('review-subject-filter').value;
+      const folder = document.getElementById('review-folder-filter').value;
+      const sticker = document.getElementById('review-sticker-filter').value;
+      const now = Date.now();
+      reviewQueue = state.cards.filter(c => {
+        if (sub !== 'ALL' && c.subject !== sub) return false;
+        if (folder !== 'ALL' && (c.folder || c.chapter) !== folder) return false;
+        if (sticker === 'PINNED' && !c.sticker) return false;
+        if (sticker !== 'ALL' && sticker !== 'PINNED' && c.sticker !== sticker) return false;
+        return c.dueAt <= now || sticker !== 'ALL';
+      });
+      reviewSession = { total: reviewQueue.length, reviewed: [], startedAt: Date.now(), subject: sub, folder };
+      loadNextCard();
+    }
+
+    function renderReviewSessionSummary() {
+      const box = document.getElementById('review-session-summary'); if (!box || !reviewSession) return;
+      const counts = [0,0,0,0]; reviewSession.reviewed.forEach(x => { if (x.confidence >= 1 && x.confidence <= 4) counts[x.confidence-1]++; });
+      const total = reviewSession.reviewed.length; const acquired = counts[2] + counts[3]; const notAcquired = counts[0] + counts[1];
+      const pct = n => total ? Math.round(n / total * 100) : 0;
+      const a = pct(acquired), b = pct(notAcquired);
+      box.innerHTML = `<div class="tomato-card rounded-3xl p-4 mt-4 space-y-3"><h3 class="font-serif font-bold text-paper">Bilan de ta session</h3><p class="text-xs text-muted">${total} carte(s) évaluée(s) sur ${reviewSession.total} au départ.</p><div class="flex flex-col sm:flex-row items-center gap-4"><div aria-label="${a}% bien acquises, ${b}% à retravailler" style="width:150px;height:150px;border-radius:50%;background:conic-gradient(#789b78 0 ${a}%, #c85b4b ${a}% 100%)" class="shrink-0 border-4 border-paper/10"></div><div class="space-y-2 text-xs text-paper"><div>🟢 Bien acquises (Bien + Super) : <b>${acquired}</b> · ${a}%</div><div>🔴 À retravailler (À revoir + Moyen) : <b>${notAcquired}</b> · ${b}%</div><div>À revoir : ${counts[0]} · Moyen : ${counts[1]} · Bien : ${counts[2]} · Super : ${counts[3]}</div></div></div></div>`;
+      box.classList.remove('hidden');
+    }
+
+    function loadNextCard() {
+      const empty = document.getElementById('review-empty');
+      const stage = document.getElementById('review-stage');
+      document.getElementById('review-explanation-box').classList.add('hidden');
+      document.getElementById('review-counter').textContent = `${reviewQueue.length} restante(s)`;
+      if (reviewQueue.length === 0) { empty.classList.remove('hidden'); stage.classList.add('hidden'); renderReviewSessionSummary(); return; }
+      const summary = document.getElementById('review-session-summary'); if (summary) summary.classList.add('hidden');
+      empty.classList.add('hidden'); stage.classList.remove('hidden');
+
+      currentCard = reviewQueue[0];
+      selectedConfidence = null;
+      document.querySelectorAll('.review-choice').forEach(b => b.setAttribute('aria-pressed','false'));
+      const delaySelect = document.getElementById('next-review-delay'); if (delaySelect) delaySelect.value = '1';
+      isFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+      const label = `${currentCard.subject} • ${currentCard.folder || currentCard.chapter || 'Général'}`;
+      document.getElementById('card-front-subject').textContent = label;
+      document.getElementById('card-back-subject').textContent = label;
+      document.getElementById('card-front-sticker').textContent = currentCard.sticker || '';
+
+      const fEl = document.getElementById('card-front-content');
+      const bEl = document.getElementById('card-back-content');
+      fEl.textContent = currentCard.front;
+      bEl.textContent = currentCard.back;
+      renderMath(fEl); renderMath(bEl);
+
+      document.getElementById('card-front-img-wrap').innerHTML = currentCard.image
+        ? `<img src="${currentCard.image}" class="max-h-36 rounded-2xl border border-line" />` : '';
+
+      const lastTxt = currentCard.lastReviewedAt ? `Dernière vue : ${dayKey(currentCard.lastReviewedAt)}` : 'Nouvelle carte';
+      const confidenceLabels = {1:'À revoir',2:'Moyen',3:'Bien',4:'Super'};
+      const mastery = currentCard.confidence ? ` • Maîtrise : ${confidenceLabels[currentCard.confidence]}` : '';
+      document.getElementById('card-interval-info').textContent = `${lastTxt} • Prochaine révision : +${currentCard.interval || 1}j${mastery}`;
+    }
+
+    function flipCard() { isFlipped = !isFlipped; document.getElementById('flashcard-inner').classList.toggle('flipped', isFlipped); }
+
+    function toggleExplanation() {
+      if (!currentCard) return;
+      const box = document.getElementById('review-explanation-box');
+      box.classList.toggle('hidden');
+      document.getElementById('review-explanation-text').textContent = currentCard.explanation || 'Aucune explication enregistrée.';
+    }
+
+    function setCardSticker(sticker) {
+      if (!currentCard) return;
+      currentCard.sticker = sticker;
+      currentCard.updatedAt = Date.now();
+      document.getElementById('card-front-sticker').textContent = sticker || '';
+      saveState();
+    }
+
+    function selectConfidence(value, button) {
+      selectedConfidence = value;
+      document.querySelectorAll('.review-choice').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    }
+
+    function rateCard() {
+      if (!currentCard) return;
+      if (selectedConfidence === null) {
+        alert('Choisis d’abord ton niveau de maîtrise.');
+        return;
+      }
+      const days = Number(document.getElementById('next-review-delay').value || 1);
+      const now = Date.now();
+      const tKey = dayKey(now);
+      if (!Array.isArray(state.reviewEvents)) state.reviewEvents = [];
+      const alreadyLogged = state.reviewEvents.filter(e => e.day === tKey).length;
+      const legacyCount = Number(state.reviewHistory[tKey] || 0);
+      // Migre les anciens compteurs journaliers en événements déterministes pour fusionner plusieurs appareils sans perdre de révisions.
+      for (let i = alreadyLogged; i < legacyCount; i++) state.reviewEvents.push({ id: `legacy-${tKey}-${i}`, cardId: 'legacy', at: 0, day: tKey, legacy: true });
+      state.reviewEvents.push({ id: crypto.randomUUID(), cardId: currentCard.id, at: now, day: tKey, confidence: selectedConfidence, delayDays: days });
+      state.reviewHistory[tKey] = state.reviewEvents.filter(e => e.day === tKey).length;
+      currentCard.updatedAt = now;
+      currentCard.reps = (currentCard.reps || 0) + 1;
+      currentCard.confidence = selectedConfidence; // Auto-évaluation, sans effet sur la programmation.
+      if (reviewSession) reviewSession.reviewed.push({ cardId: currentCard.id, confidence: selectedConfidence });
+      currentCard.lastReviewedAt = now;
+      currentCard.interval = days; // Délai choisi séparément dans le menu.
+      currentCard.dueAt = now + days * 86400000;
+      saveState();
+      reviewQueue.shift();
+      loadNextCard();
+    }
+
+    function insertSelectedLatex() {
+      const dd = document.getElementById('latex-dropdown');
+      if (!dd.value) return;
+      const t = lastFocusField || document.getElementById('new-back');
+      const s = t.selectionStart ?? t.value.length;
+      const e = t.selectionEnd ?? t.value.length;
+      const raw = dd.value;
+      // Les raccourcis sont insérés avec leurs délimiteurs : KaTeX peut ainsi les afficher immédiatement.
+      const snippet = raw.startsWith('$') ? raw : (raw.includes('\\begin{') ? `$$${raw}$$` : `$${raw}$`);
+      t.setRangeText(snippet, s, e, 'end');
+      t.focus(); dd.value = ''; updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const f = document.getElementById('preview-front');
+      const b = document.getElementById('preview-back');
+      f.textContent = document.getElementById('new-front').value || 'Aperçu recto...';
+      b.textContent = document.getElementById('new-back').value || 'Aperçu verso...';
+      renderMath(f); renderMath(b);
+    }
+    document.getElementById('new-front').addEventListener('input', updateLivePreview);
+    document.getElementById('new-back').addEventListener('input', updateLivePreview);
+
+    document.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item && !document.getElementById('view-create').classList.contains('hidden')) {
+        const r = new FileReader(); r.onload = () => { pastedImageData = r.result; }; r.readAsDataURL(item.getAsFile());
+      }
+    });
+
+    function saveNewCard() {
+      const subject = document.getElementById('new-subject').value;
+      const folder = document.getElementById('new-folder').value;
+      const front = document.getElementById('new-front').value.trim();
+      const back = document.getElementById('new-back').value.trim();
+      if (!front || !back) return alert('Remplis le recto et le verso.');
+      const explanation = document.getElementById('new-explanation').value.trim();
+      const sticker = document.getElementById('new-sticker').value || null;
+      const fileInput = document.getElementById('new-image');
+
+      const finish = (image) => {
+        state.cards.unshift({
+          id: crypto.randomUUID(), subject, folder, front, back, explanation, sticker,
+          image, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+        });
+        saveState();
+        document.getElementById('new-front').value = '';
+        document.getElementById('new-back').value = '';
+        document.getElementById('new-explanation').value = '';
+        fileInput.value = ''; pastedImageData = null; updateLivePreview(); renderCardsList();
+      };
+      if (fileInput.files?.[0]) { const r = new FileReader(); r.onload = () => finish(r.result); r.readAsDataURL(fileInput.files[0]); }
+      else finish(pastedImageData);
+    }
+
+    function renderCardsList() {
+      document.getElementById('cards-list').innerHTML = state.cards.slice(0, 25).map(c => `
+        <div class="tomato-card rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div class="truncate"><span class="text-tomatoHot font-bold">${c.sticker || ''} ${c.subject} • ${c.folder || ''}</span> — ${c.front}</div>
+          <button onclick="deleteCard('${c.id}')" class="text-tomatoHot font-bold px-2">✕</button>
+        </div>`).join('');
+    }
+    function deleteCard(id) {
+      state.deletedCardIds = [...new Set([...(state.deletedCardIds || []), id])];
+      state.cards = state.cards.filter(c => c.id !== id);
+      saveState(); renderCardsList();
+      if (selectedSubject && !document.getElementById('subject-folders-panel').classList.contains('hidden')) renderFoldersPanel();
+    }
+
+    /* PDF & Image OCR locaux (sans clé API) */
+    async function handlePDFUpload(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const status = document.getElementById('studio-status');
+      status.textContent = 'Extraction du PDF en cours...';
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let text = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += content.items.map(it => it.str).join(' ') + '\n';
+        }
+        document.getElementById('studio-extracted-text').value = text.trim();
+        status.textContent = `PDF extrait (${pdf.numPages} page(s)).`;
+      } catch (err) {
+        status.textContent = 'Erreur lecture PDF : ' + err.message;
+      }
+    }
+
+    async function handleImageOCRUpload(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const status = document.getElementById('studio-status');
+      status.textContent = 'OCR image en cours (Tesseract)...';
+      try {
+        const { data } = await Tesseract.recognize(file, 'fra+eng');
+        document.getElementById('studio-extracted-text').value = (data.text || '').trim();
+        status.textContent = 'OCR terminé !';
+      } catch (err) {
+        status.textContent = 'Erreur OCR : ' + err.message;
+      }
+    }
+
+    function generateCardsFromExtractedText() {
+      const subject = document.getElementById('studio-subject').value;
+      const folder = document.getElementById('studio-folder').value;
+      const raw = document.getElementById('studio-extracted-text').value.trim();
+      const status = document.getElementById('studio-status');
+      if (!raw) return;
+
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(l => l.length > 8);
+      let created = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const sep = line.match(/[:\-–—=]{1,2}/);
+        let front = '', back = '';
+        if (sep && sep.index > 3 && sep.index < line.length - 3) {
+          front = line.slice(0, sep.index).trim();
+          back = line.slice(sep.index + sep[0].length).trim();
+        } else if (i + 1 < lines.length) {
+          front = line;
+          back = lines[++i];
+        }
+        if (front && back) {
+          state.cards.unshift({
+            id: crypto.randomUUID(), updatedAt: Date.now(), subject, folder, front, back,
+            explanation: 'Extrait automatiquement (PDF/Image local).',
+            sticker: '🧧', image: null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+          });
+          created++;
+        }
+      }
+      saveState();
+      status.textContent = `${created} flashcard(s) créée(s) dans ${subject} / ${folder} !`;
+    }
+
+    function sendExtractedTextToJSONPrompt() {
+      const txt = document.getElementById('studio-extracted-text').value.trim().slice(0, 2500);
+      const promptTxt = `Transforme ce texte en JSON strict (tableau [...]) de flashcards pour prépa PC avec les clés "subject", "folder", "front", "back", "explanation", "sticker" :
+
+${txt}`;
+      navigator.clipboard?.writeText(promptTxt);
+      document.getElementById('studio-status').textContent = 'Prompt JSON + extrait copié !';
+    }
+
+    function copyPromptTemplate() {
+      const promptTxt = `Génère un JSON strict (un tableau [...]) de flashcards pour prépa PC. Chaque objet doit contenir : "subject", "folder", "front", "back", "explanation", "sticker". Utilise LaTeX ($...$ ou $$...$$) si besoin.`;
+      navigator.clipboard?.writeText(promptTxt);
+      document.getElementById('json-status').textContent = 'Prompt copié dans le presse-papiers !';
+    }
+
+    async function copyCustomAIPrompt() {
+      const request = document.getElementById('custom-ai-request').value.trim();
+      const source = document.getElementById('studio-extracted-text').value.trim();
+      const status = document.getElementById('custom-ai-status');
+      if (!request) { status.textContent = 'Écris d’abord ta consigne personnalisée.'; return; }
+      const promptTxt = `${request}
+
+Consignes de sortie :
+- Si tu crées des flashcards, renvoie uniquement un JSON valide, sans bloc Markdown ni texte avant/après.
+- Utilise les clés subject, folder, front, back, explanation et sticker.
+- Préserve les notations scientifiques et écris les formules en LaTeX entre $...$ ou $$...$$.
+- Vérifie la cohérence scientifique et signale toute ambiguïté dans explanation.
+
+Contenu à traiter :
+${source || '[Ajoute le contenu du cours dans la zone de texte extrait située plus haut.]'}`;
+      try {
+        await navigator.clipboard.writeText(promptTxt);
+        status.textContent = 'Requête complète copiée. Colle-la dans ton IA avec le contenu du cours.';
+      } catch {
+        status.textContent = 'Copie automatique indisponible : autorise le presse-papiers ou copie le texte manuellement.';
+      }
+    }
+
+    function createCardsFromJSON() {
+      const subject = document.getElementById('studio-subject').value;
+      const folder = document.getElementById('studio-folder').value;
+      const raw = document.getElementById('json-input').value.trim();
+      const status = document.getElementById('json-status');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cards) ? parsed.cards : []);
+        if (!arr.length) throw new Error('Aucune carte');
+        arr.forEach(item => {
+          const s = item.subject || subject;
+          const f = item.folder || item.chapter || folder;
+          if (!state.subjects[s]) state.subjects[s] = { icon: '🐈', folders: [f] };
+          else if (!state.subjects[s].folders.includes(f)) state.subjects[s].folders.push(f);
+          if (item.sticker && !state.stickers.includes(item.sticker)) state.stickers.push(item.sticker);
+          state.cards.unshift({
+            id: crypto.randomUUID(), updatedAt: Date.now(), subject: s, folder: f,
+            front: repairLegacyLatex(item.front ?? item.recto ?? item.question ?? ''), back: repairLegacyLatex(item.back ?? item.verso ?? item.answer ?? ''),
+            explanation: repairLegacyLatex(item.explanation || item.explication || ''), sticker: item.sticker || null,
+            image: item.image || null, interval: 1, ease: 2.5, reps: 0, dueAt: Date.now(), lastReviewedAt: null
+          });
+        });
+        saveState(); refreshAllSelects();
+        document.getElementById('json-input').value = '';
+        status.textContent = `${arr.length} flashcard(s) créée(s) !`;
+      } catch { status.textContent = 'Erreur JSON : vérifie le format [...]'; }
+    }
+
+    function exportCardsAsJSONTemplate() {
+      const sample = state.cards.slice(0, 5).map(c => ({
+        subject: c.subject, folder: c.folder, front: c.front, back: c.back,
+        explanation: c.explanation || '', sticker: c.sticker || null, confidence: c.confidence || null
+      }));
+      const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'flashcards-modele.json'; a.click();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'prepacards-sauvegarde-complete.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function normalizeImportedCard(c, defaults = {}) {
+      const subject = String(c.subject || c.matiere || defaults.subject || 'Maths');
+      const folder = String(c.folder || c.chapter || c.dossier || defaults.folder || 'Général');
+      const front = c.front ?? c.recto ?? c.question ?? c.prompt ?? '';
+      const back = c.back ?? c.verso ?? c.answer ?? c.reponse ?? '';
+      const fingerprint = [subject, folder, String(front), String(back)].join('|');
+      let id = c.id;
+      if (id === undefined || id === null || id === '') id = 'import-' + simpleHash(fingerprint);
+      else if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(id)) id = 'import-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_') + '-' + simpleHash(fingerprint);
+      return {
+        ...c, id, updatedAt: Number(c.updatedAt || c.updated_at || c.lastReviewedAt || 0),
+        subject, folder, front: repairLegacyLatex(front), back: repairLegacyLatex(back),
+        explanation: repairLegacyLatex(c.explanation || c.explication || ''), sticker: c.sticker || null,
+        image: c.image || null, interval: Number(c.interval || 1), ease: Number(c.ease || 2.5),
+        reps: Number(c.reps || 0), dueAt: Number(c.dueAt || c.due_at || Date.now()),
+        lastReviewedAt: c.lastReviewedAt || c.last_reviewed_at || null,
+        confidence: c.confidence || c.mastery || null
+      };
+    }
+
+    function simpleHash(text) {
+      let h = 2166136261;
+      for (let i = 0; i < String(text).length; i++) { h ^= String(text).charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    function extractCardsFromJSON(data) {
+      if (Array.isArray(data)) return { cards: data, fullState: null };
+      if (!data || typeof data !== 'object') throw new Error('Le JSON doit contenir un tableau de flashcards ou une sauvegarde PrépaCards.');
+      const candidates = [data.cards, data.flashcards, data.notes, data.data?.cards, data.payload?.cards];
+      const cards = candidates.find(Array.isArray);
+      if (cards) return { cards, fullState: data.subjects && Array.isArray(data.cards) ? data : null };
+      throw new Error('Aucune liste de flashcards trouvée. Formats acceptés : recto/verso, front/back ou sauvegarde PrépaCards.');
+    }
+
+    function showImportPreview(cards, fullState = null, sourceName = 'document') {
+      const defaults = { subject: document.getElementById('studio-subject')?.value || 'Maths', folder: document.getElementById('studio-folder')?.value || 'Général' };
+      const normalized = cards.map(c => normalizeImportedCard(c, defaults)).filter(c => c.front.trim() && c.back.trim());
+      if (!normalized.length) throw new Error('Aucune carte complète : chaque carte doit avoir un recto et un verso.');
+      pendingImport = { cards: normalized, fullState, sourceName };
+      document.getElementById('import-preview-count').textContent = `${normalized.length} flashcard(s) détectée(s) dans « ${sourceName} ».`;
+      document.getElementById('import-preview-note').textContent = 'Les formules LaTeX sont conservées telles quelles. Les cartes déjà présentes seront fusionnées plutôt que recréées ; le calendrier et l’historique locaux seront préservés.';
+      const list = document.getElementById('import-preview-list');
+      list.innerHTML = normalized.map((c, i) => `<article class="rounded-xl border border-line bg-inkbg p-3"><div class="text-[10px] text-leaf font-bold mb-1">CARTE ${i + 1} · ${escapeHTML(c.subject)} / ${escapeHTML(c.folder)}</div><div class="text-xs font-bold text-paper">${escapeHTML(c.front)}</div><div class="text-xs text-muted mt-2">${escapeHTML(c.back)}</div>${c.explanation ? `<div class="text-[10px] text-muted mt-2">${escapeHTML(c.explanation)}</div>` : ''}</article>`).join('');
+      document.getElementById('import-preview-modal').classList.remove('hidden');
+      if (window.renderMathInElement) { try { renderMathInElement(list, { delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}], throwOnError:false, trust:false }); } catch (_) {} }
+    }
+
+    function cancelImportPreview() {
+      pendingImport = null;
+      document.getElementById('import-preview-modal')?.classList.add('hidden');
+    }
+
+    function commitImportedCards(cards, fullState = null) {
+      const before = state.cards.length;
+      // Déduplication de contenu : protège aussi les cartes importées par une ancienne version
+      // qui aurait attribué un UUID différent à chaque import du même JSON.
+      const existing = new Set((state.cards || []).map(c => [c.subject || '', String(c.front || '').trim(), String(c.back || '').trim()].join('\u241f')));
+      const uniqueIncoming = [];
+      for (const card of cards) {
+        const key = [card.subject || '', String(card.front || '').trim(), String(card.back || '').trim()].join('\u241f');
+        if (!existing.has(key)) { existing.add(key); uniqueIncoming.push(card); }
+      }
+      if (fullState) {
+        const incoming = { ...defaultState, ...fullState, cards: uniqueIncoming };
+        state = mergeAppStates(state, incoming);
+      } else {
+        state = mergeAppStates(state, { ...defaultState, cards: uniqueIncoming, reviewHistory: {} });
+      }
+      for (const c of state.cards) {
+        if (!state.subjects[c.subject]) state.subjects[c.subject] = { icon: '🐈', folders: [c.folder || 'Général'] };
+        else if (!(state.subjects[c.subject].folders || []).includes(c.folder)) state.subjects[c.subject].folders.push(c.folder);
+        if (c.sticker && !state.stickers.includes(c.sticker)) state.stickers.push(c.sticker);
+      }
+      saveState(); refreshAllSelects();
+      if (cloudUser) syncNow({ silent: true });
+      return { added: Math.max(0, state.cards.length - before), total: cards.length };
+    }
+
+    function confirmImportPreview() {
+      if (!pendingImport) return;
+      try {
+        const { cards, fullState, sourceName } = pendingImport;
+        const result = commitImportedCards(cards, fullState);
+        cancelImportPreview();
+        const msg = `${result.total} carte(s) lue(s) depuis ${sourceName}. ${result.added} nouvelle(s) carte(s) ajoutée(s) ; les cartes existantes ont été fusionnées.`;
+        const status = document.getElementById('json-status');
+        if (status) status.textContent = msg;
+        alert(msg);
+      } catch (err) { alert('Import impossible : ' + err.message); }
+    }
+
+    function importData(ev) {
+      const file = ev.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result).replace(/^\uFEFF/, ''));
+          const extracted = extractCardsFromJSON(parsed);
+          showImportPreview(extracted.cards, extracted.fullState, file.name);
+        } catch (err) { alert('JSON invalide ou incompatible : ' + (err.message || 'vérifie le fichier.')); }
+        ev.target.value = '';
+      };
+      reader.onerror = () => alert('Impossible de lire ce fichier JSON.');
+      reader.readAsText(file, 'utf-8');
+    }
+
+    async function generateWithAI() {
+      const status = document.getElementById('ai-status');
+      const source = document.getElementById('studio-extracted-text').value.trim();
+      const instructions = document.getElementById('ai-instructions').value.trim();
+      const count = Math.max(1, Math.min(100, Number(document.getElementById('ai-card-count').value || 32)));
+      const subject = document.getElementById('studio-subject').value || 'Maths';
+      const folder = document.getElementById('studio-folder').value || 'Général';
+      if (!source) { status.textContent = 'Importe un PDF ou une image, ou colle le contenu du cours dans la zone de texte au-dessus.'; return; }
+      if (!instructions) { status.textContent = 'Ajoute tes consignes : notions à couvrir, difficulté, types de questions, etc.'; return; }
+      if (!initCloudClient()) { status.textContent = 'Configure Supabase dans l’onglet Sync avant d’utiliser la génération IA.'; return; }
+      const { data: sessionData } = await cloudClient.auth.getSession();
+      if (!sessionData.session) { status.textContent = 'Connecte-toi à ton compte Supabase dans l’onglet Sync.'; return; }
+      status.textContent = 'L’IA analyse le contenu et prépare les flashcards…';
+      try {
+        const { data, error } = await cloudClient.functions.invoke('generate-flashcards', {
+          body: { sourceText: source, instructions, count, level: document.getElementById('ai-level').value, subject, folder }
+        });
+        if (error) throw error;
+        const cards = data?.cards || data?.flashcards;
+        if (!Array.isArray(cards) || !cards.length) throw new Error('La fonction IA n’a renvoyé aucune flashcard.');
+        showImportPreview(cards, null, 'génération IA');
+        status.textContent = `${cards.length} flashcard(s) générée(s). Vérifie-les dans l’aperçu avant importation.`;
+      } catch (err) {
+        status.textContent = 'Génération IA impossible : ' + (err.message || 'vérifie que la fonction generate-flashcards est déployée et configurée.');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-review').classList.contains('hidden')) return;
+      if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+      if (['1','2','3','4'].includes(e.key) && !['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) {
+        const button = document.querySelector(`.review-choice[data-confidence="${e.key}"]`);
+        if (button) selectConfidence(Number(e.key), button);
+      }
+      if (e.key === 'Enter' && selectedConfidence !== null && !['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) rateCard();
+    });
+
+    refreshAllSelects(); showView('dashboard'); updateLivePreview();
+    restoreCloudSession();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudUser) syncNow({ silent: true }); });
+    setInterval(() => { if (cloudUser && !document.hidden) syncNow({ silent: true }); }, 45000);
+  </script>
+</body>
+</html>
